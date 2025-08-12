@@ -1,0 +1,87 @@
+import ROOT
+import Garfield
+
+ROOT.Garfield.plottingEngine.SetPalette(ROOT.kGreyScale)
+
+gas = ROOT.Garfield.MediumMagboltz("He", 90, "iC4H10", 10)
+
+cmp = ROOT.Garfield.ComponentAnalyticField()
+cmp.SetMedium(gas)
+
+cmp.SetPeriodicityX(1.8)
+
+# Wire diameters [cm].
+ds = 0.0020 # sense wires
+dc = 0.0080 # field wires
+
+# Voltage settings.
+vs = 1460. # sense wires
+
+# Define drift cell size (cm)
+cellSize = 1.8
+
+# Add the sense (anode) wires.
+cmp.AddWire(0, 0, ds, vs)
+
+# Add the cathode wires.
+cmp.AddWire(0, cellSize * 0.5, dc, 0.)
+cmp.AddWire(0, -cellSize * 0.5, dc, 0.)
+cmp.AddWire(-cellSize * 0.5, cellSize * 0.5, dc, 0.)
+cmp.AddWire(cellSize * 0.5, cellSize * 0.5, dc, 0.)
+cmp.AddWire(-cellSize * 0.5, 0, dc, 0.)
+cmp.AddWire(cellSize * 0.5, 0, dc, 0.)
+cmp.AddWire(-cellSize * 0.5, -cellSize * 0.5, dc, 0.)
+cmp.AddWire(cellSize * 0.5, -cellSize * 0.5, dc, 0.)
+
+# Add planes
+cmp.AddPlaneY(0, 0)
+cmp.AddPlaneY(249.7, -100000)
+
+# Plot isopotential contours.
+fieldView = ROOT.Garfield.ViewField(cmp)
+xmin = -cellSize * 0.5 - 0.2
+xmax =  cellSize * 0.5 + 0.2
+ymin = -cellSize * 0.5 - 0.2
+ymax = cellSize * 0.5 + 0.2
+fieldView.SetArea(xmin, ymin, xmax, ymax)
+fieldView.SetVoltageRange(-400., 1000.)
+fieldView.SetNumberOfContours(40)
+fieldView.Plot("v", "CONT1")
+
+# Plot field lines.
+xf = ROOT.std.vector('double')()
+yf = ROOT.std.vector('double')()
+zf = ROOT.std.vector('double')()
+fieldView.EqualFluxIntervals(xmin, ymax, 0, xmax, ymax, 0, xf, yf, zf, 50)
+fieldView.PlotFieldLines(xf, yf, zf, True, False) 
+
+# Plot the cell layout.
+# cellView = ROOT.Garfield.ViewCell(cmp)
+# cellView.SetCanvas(fieldView.GetCanvas())
+# cellView.SetArea(xmin, ymin, xmax, ymax)
+# cellView.Plot2d()
+
+input("Press enter to close program")
+
+import os
+
+def cleanup_and_exit():
+    """
+    This function explicitly closes all ROOT canvases and then forces a clean
+    exit of the program to prevent a crash during Python's garbage collection
+    phase when interacting with C++ libraries like ROOT.
+    """
+    # First, close any open ROOT canvases gracefully.
+    for obj in ROOT.gROOT.GetListOfCanvases():
+        obj.Close()
+
+    # Wait for the user to acknowledge the simulation is complete.
+    input("Simulation complete. Press Enter to exit the program...")
+
+    # Now, force a clean exit. This is a common workaround for crashes that
+    # occur during the Python interpreter's shutdown process with C++ bindings.
+    os._exit(0)
+
+cleanup_and_exit()
+
+
